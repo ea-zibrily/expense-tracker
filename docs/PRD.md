@@ -38,7 +38,7 @@ v1.0 established a clean, error-free daily cashflow tracker (`Overview`, `Tracke
 1. **Three Cohesive Tabs (`Overview`, `Tracker`, `Config`):** Bento dashboard, separate Expense/Income/Transfer tables with auto-`Month` formulas, dropdowns, pastel badges, Live Account Balances, Donut & Column charts.
 2. **Accounts (6):** `BCA`, `Mandiri`, `Jago`, `GoPay`, `ShopeePay`, `Cash`.
 3. **Categories:**
-   - **Expense (8):** `Food/Snack`, `Entertainment`, `Transportation`, `Shopping`, `Health`, `Pet`, `Utility`, `Misc`
+   - **Expense (12 Dynamic Slots — 10 active + 2 spare):** `Food`, `Snack`, `Entertainment`, `Transportation`, `Shopping`, `Health`, `Pet`, `Utility`, `Tax`, `Misc` (+ 2 blank spare slots with automatic slot-based pastel badges).
    - **Income (4):** `Salary`, `Side hustle`, `Bonus`, `Misc`
 
 ### 3.2 Added in v1.1
@@ -52,8 +52,8 @@ v1.0 established a clean, error-free daily cashflow tracker (`Overview`, `Tracke
 2. **Dedicated `Portfolio` Tab:**
    - **5 Bento KPI Cards:** `Liquid Balances`, `Portfolio Value`, `Total Debt`, `Unrealized P&L`, and **`Net Worth (Live)`** hero card.
    - **Investment Portfolio Summary:** `Pasar Uang`, `Obligasi`, `Saham`, `Emas` with `Initial Value`, `Net Contributed`, `Cost Basis`, manual `Current Value (Rp)` snapshot, `Gain / Loss (Rp)`, and `Return (%)`. Falls back to `Cost Basis` for Net Worth if `Current Value` is left blank.
-   - **Liabilities / Debt Snapshot:** Simple manual table (`Debt Name`, `Remaining (Rp)`, `Notes`) + `Total Debt`.
-   - **Portfolio Transactions Log:** Dedicated `Date`, `Month` (auto-formula), `Type` (`Buy / Deposit` / `Sell / Withdraw`), `Asset`, `Account`, `Amount (Rp)`, `Notes` table auto-linked to `Overview` Account Balances.
+   - **Liabilities / Debt Paydown:** Tracks `Debt Name`, `Initial (Rp)`, auto-calculated `Paid (Rp)`, and auto-calculated `Remaining (Rp)` (`Initial + Add Debt − Paid`) + `Total Debt`.
+   - **Portfolio Transactions Log:** Dedicated `Date`, `Month` (auto-formula), `Type` (`Buy / Deposit` / `Sell / Withdraw` / `Debt Payment` / `Add Debt`), `Asset / Target` (auto-combined Assets + active Debt names), `Account`, `Amount (Rp)`, `Notes` table auto-linked to `Overview` Account Balances and `Portfolio` Debt Paydown.
    - **Asset Allocation Donut Chart:** Visual breakdown of portfolio holdings by asset class.
 3. **`Overview` Net Worth & Layout Integration:**
    - Upgrade top-right hero KPI (`L5:M6`) to **`Net Worth (Live)`** (while `Total Liquid Balance` remains directly underneath in `Account Balances`).

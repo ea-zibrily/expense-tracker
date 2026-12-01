@@ -28,10 +28,11 @@
 | :--- | :--- | :--- |
 | `A1:C9` | **Accounts & Initial Balances (2026):** `BCA`, `Mandiri`, `Jago`, `GoPay`, `ShopeePay`, `Cash` + `Total Initial Balance` (`=SUM(C3:C8)`) | Dark slate `#0F172A` header, pastel badges on `A3:A8` |
 | `A11:C17` | **Portfolio Assets & Initial Values (2026):** `A13:A16` (`Pasar Uang`, `Obligasi`, `Saham`, `Emas`), `B13:B16` (`Money Market`, `Bonds`, `Stocks`, `Gold`), `C13:C16` (`Initial Value (Rp)`), Row 17 `Total Initial Portfolio` (`=SUM(C13:C16)`) | Soft indigo `#EEF2FF` header, pastel badges on `A13:A16` (`Sky`, `Indigo`, `Emerald`, `Gold`), sky-tinted `#F0F9FF` editable cells on `C13:C16` |
-| `E1:F11` | **Expense Categories & Monthly Budgets:** `E3:E10` (`Food/Snack`, `Entertainment`, `Transportation`, `Shopping`, `Health`, `Pet`, `Utility`, `Misc`), `F3:F10` (`Monthly Budget (Rp)`), Row 11 `Total Monthly Budget` (`=SUM(F3:F10)`) | Soft rose `#FFF1F2` header, pastel badges on `E3:E10`, sky-tinted editable cells `#F0F9FF` on `F3:F10` |
+| `E1:F15` | **Expense Categories & Monthly Budgets (12 Dynamic Slots):** `E3:E14` (`Food`, `Snack`, `Entertainment`, `Transportation`, `Shopping`, `Health`, `Pet`, `Utility`, `Tax`, `Misc`, + 2 blank spare slots), `F3:F14` (`Monthly Budget (Rp)`), Row 15 `Total Monthly Budget` (`=SUM(F3:F14)`) | Soft rose `#FFF1F2` header, 12-color pastel palette on `E3:E14`, sky-tinted editable cells `#F0F9FF` on `F3:F14` |
 | `H1:H6` | **Income Categories:** `Salary`, `Side hustle`, `Bonus`, `Misc` | Soft emerald `#ECFDF5` header, pastel badges on `H3:H6` |
-| `H8:H11` | **Portfolio Tx Types:** `Buy / Deposit`, `Sell / Withdraw` | Soft sky `#F0F9FF` header, emerald/rose badges on `H10:H11` |
+| `H8:H13` | **Portfolio Tx Types:** `Buy / Deposit`, `Sell / Withdraw`, `Debt Payment`, `Add Debt` | Soft sky `#F0F9FF` header, emerald/rose/sky/amber badges on `H10:H13` |
 | `J1:J15` | **Month Filter:** `All Year`, `Jan`, `Feb`, `Mar`, `Apr`, `May`, `Jun`, `Jul`, `Aug`, `Sep`, `Oct`, `Nov`, `Dec` | Soft amber `#FEF3C7` header |
+| `L1:L12` | **Portfolio Targets (Auto Helper):** `L3:L6` (`=A13..A16`), `L7:L12` (`=Portfolio!J10..J15`) — feeds `Portfolio` `Asset / Target` dropdown | Soft slate `#F1F5F9` header |
 
 ---
 
@@ -43,7 +44,7 @@ Three elevated white cards separated by `32px` gutters (`H` and `P`), frozen hea
 - `A3:G3`: Banner — **EXPENSE TRACKER** (soft rose `#FFF1F2` / `#9F1239`)
 - `A4:G4`: `Date` | `Month` | `Allocation` | `Category` | `Account` | `Amount (Rp)` | `Notes`
 - `B5`: `=ARRAYFORMULA(IF(A5:A500="","",TEXT(A5:A500,"mmm")))`
-- Dropdowns + Color Badges: `D5:D500` → `=Config!$E$3:$E$10`, `E5:E500` → `=Config!$A$3:$A$8`
+- Dropdowns + Dynamic Slot Badges: `D5:D500` → `=Config!$E$3:$E$14` (12 dynamic slot-based `MATCH` + `INDIRECT` rules), `E5:E500` → `=Config!$A$3:$A$8`
 
 ### 3.2 Income Tracker (`I3:O500`)
 - `I3:O3`: Banner — **INCOME TRACKER** (soft emerald `#ECFDF5` / `#065F46`)
@@ -91,23 +92,25 @@ Spacious Bento grid across `B..L` (`A` & `M` = `28px` margins; `I` = `28px` vert
     - `C14`: `=SUM(C10:C13)` | `D14`: `=SUM(D10:D13)` | `E14`: `=SUM(E10:E13)`
     - `F14` (Effective Portfolio Value): `=ARRAYFORMULA(SUM(IF(F10:F13="",E10:E13,F10:F13)))` *(uses `Current Value` when entered, falls back to `Cost Basis` if blank)*
     - `G14`: `=SUM(G10:G13)` | `H14`: `=IFERROR(G14/E14,0)`
-- **Liabilities / Debt Snapshot (`J8:L16`):**
-  - `J8:L8`: Banner — **LIABILITIES / DEBT** (soft rose `#FFF1F2` / `#9F1239`)
-  - `J9:L9`: `Debt Name` | `Remaining (Rp)` | `Notes`
-  - `J10:L15`: 6 manual snapshot rows (sky-tinted editable `Remaining (Rp)` cells)
-  - `Row 16`: `Total Debt` | `=SUM(K10:K15)`
+- **Liabilities / Debt (`J8:M16`):**
+  - `J8:M8`: Banner — **LIABILITIES / DEBT** (soft rose `#FFF1F2` / `#9F1239`)
+  - `J9:M9`: `Debt Name` | `Initial (Rp)` | `Paid (Rp)` | `Remaining (Rp)`
+  - `J10:K15`: 6 editable debt rows (`K10:K15` sky-tinted editable `Initial (Rp)`)
+  - `L10` (`Paid`): `=IF(J10="","",SUMIFS($G$21:$G$500,$E$21:$E$500,$J10,$D$21:$D$500,"Debt Payment"))`
+  - `M10` (`Remaining`): `=IF(J10="","",K10+SUMIFS($G$21:$G$500,$E$21:$E$500,$J10,$D$21:$D$500,"Add Debt")-L10)`
+  - `Row 16`: `Total Debt` | `=SUM(K10:K15)` | `=SUM(L10:L15)` | `=SUM(M10:M15)` (`M16` links to KPI `F6` and `Overview!I45`)
 
 ### 4.4 Portfolio Transactions (`B19:H500`) & Asset Allocation Chart (`J19`)
 - **Portfolio Transactions (`B19:H500`):**
   - `B19:H19`: Banner — **PORTFOLIO TRANSACTIONS** (soft sky `#F0F9FF` / `#0369A1`)
-  - `B20:H20`: `Date` | `Month` | `Type` | `Asset` | `Account` | `Amount (Rp)` | `Notes`
+  - `B20:H20`: `Date` | `Month` | `Type` | `Asset / Target` | `Account` | `Amount (Rp)` | `Notes`
   - `C21`: `=ARRAYFORMULA(IF(B21:B500="","",TEXT(B21:B500,"mmm")))`
   - Dropdowns + Color Badges:
-    - `D21:D500` (`Type`) → `=Config!$H$10:$H$11` (`Buy / Deposit` emerald, `Sell / Withdraw` rose)
-    - `E21:E500` (`Asset`) → `=Config!$A$13:$A$16`
+    - `D21:D500` (`Type`) → `=Config!$H$10:$H$13` (`Buy / Deposit`, `Sell / Withdraw`, `Debt Payment`, `Add Debt`)
+    - `E21:E500` (`Asset / Target`) → `=Config!$L$3:$L$12` (Assets + active Debt names)
     - `F21:F500` (`Account`) → `=Config!$A$3:$A$8`
 - **Asset Allocation Donut Chart (`J19`):**
-  - `pieChart` (`pieHole: 0.55`, `Lexend` font, source `Overview!B34:B38` & `Overview!D34:D38`) visualizing holdings across `Pasar Uang`, `Obligasi`, `Saham`, `Emas`.
+  - `pieChart` (`pieHole: 0.55`, `Lexend` font, source `Overview!B42:B46` & `Overview!D42:D46`) visualizing holdings across `Pasar Uang`, `Obligasi`, `Saham`, `Emas`.
 
 ---
 
@@ -132,46 +135,38 @@ Spacious grid across `B..M` (`A` & `N` = `28px` margins; `G` & `K` = `28px` card
 - **Account Balances (Live) (`B8:F16`):**
   - Columns: `Account` (`B`), `Initial` (`C`), `Inflow` (`D`), `Outflow` (`E`), `Balance` (`F`)
   - `D10` (Inflow): `=SUMIFS(Tracker!$N$5:$N$500,Tracker!$M$5:$M$500,$B10)+SUMIFS(Tracker!$U$5:$U$500,Tracker!$T$5:$T$500,$B10)+SUMIFS(Portfolio!$G$21:$G$500,Portfolio!$F$21:$F$500,$B10,Portfolio!$D$21:$D$500,"Sell / Withdraw")`
-  - `E10` (Outflow): `=SUMIFS(Tracker!$F$5:$F$500,Tracker!$E$5:$E$500,$B10)+SUMIFS(Tracker!$U$5:$U$500,Tracker!$S$5:$S$500,$B10)+SUMIFS(Portfolio!$G$21:$G$500,Portfolio!$F$21:$F$500,$B10,Portfolio!$D$21:$D$500,"Buy / Deposit")`
-  - `F10` (Balance): `=C10+D10-E10` | Row 16: `Total` (`F16` links to `Portfolio!B6` and `Overview!I38`)
-- **Expense by Category (`H8:J18`):**
-  - `H10:H17`: `=Config!E3` .. `=Config!E10`
-  - `I10`: `=IF($C$3="All Year",SUMIFS(Tracker!$F$5:$F$500,Tracker!$D$5:$D$500,$H10),SUMIFS(Tracker!$F$5:$F$500,Tracker!$D$5:$D$500,$H10,Tracker!$B$5:$B$500,$C$3))`
-  - `J10`: `=IFERROR(I10/$I$18,0)` | Row 18: `Total Expense`
+  - `E10` (Outflow): `=SUMIFS(Tracker!$F$5:$F$500,Tracker!$E$5:$E$500,$B10)+SUMIFS(Tracker!$U$5:$U$500,Tracker!$S$5:$S$500,$B10)+SUMIFS(Portfolio!$G$21:$G$500,Portfolio!$F$21:$F$500,$B10,Portfolio!$D$21:$D$500,"Buy / Deposit")+SUMIFS(Portfolio!$G$21:$G$500,Portfolio!$F$21:$F$500,$B10,Portfolio!$D$21:$D$500,"Debt Payment")`
+  - `F10` (Balance): `=C10+D10-E10` | Row 16: `Total` (`F16` links to `Portfolio!B6` and `Overview!I43`)
+- **Expense by Category (`H8:J22`, 12 Dynamic Slots):**
+  - `H10:H21`: `=IF(Config!E3="","",Config!E3)` .. `=IF(Config!E14="","",Config!E14)` (dynamic slot-based pastel badges)
+  - `I10`: `=IF($H10="","",IF($C$3="All Year",SUMIFS(Tracker!$F$5:$F$500,Tracker!$D$5:$D$500,$H10),SUMIFS(Tracker!$F$5:$F$500,Tracker!$D$5:$D$500,$H10,Tracker!$B$5:$B$500,$C$3)))`
+  - `J10`: `=IF($H10="","",IFERROR(I10/$I$22,0))` | Row 22: `Total Expense`
 - **Income by Category (`L8:M14`):**
-  - `L10:L13`: `=Config!H3` .. `=Config!H6` *(updated in v1.1)*
+  - `L10:L13`: `=Config!H3` .. `=Config!H6`
   - `M10`: `=IF($C$3="All Year",SUMIFS(Tracker!$N$5:$N$500,Tracker!$L$5:$L$500,$L10),SUMIFS(Tracker!$N$5:$N$500,Tracker!$L$5:$L$500,$L10,Tracker!$J$5:$J$500,$C$3))` | Row 14: `Total Income`
 - **Quick Insights (`L16:M18`):**
-  - `L17:L18` (`TOP EXPENSE`): `=IF(I18=0,"—",INDEX(H10:H17,MATCH(MAX(I10:I17),I10:I17,0)))`
-  - `M17:M18` (`AVG MONTHLY`): `=IFERROR(AVERAGEIF(D44:D55,">0"),0)`
+  - `L17:L18` (`TOP EXPENSE`): `=IF(I22=0,"—",INDEX(H10:H21,MATCH(MAX(I10:I21),I10:I21,0)))`
+  - `M17:M18` (`AVG MONTHLY`): `=IFERROR(AVERAGEIF(D52:D63,">0"),0)`
 
-### 5.4 Budget vs. Actual & Donut Row (`Rows 20–30`)
-- **Budget vs. Actual (`B20:F30`):** Placed directly after `Account Balances (Live)`.
-  - `B20:F20`: Banner — **BUDGET VS. ACTUAL** (soft amber `#FEF3C7` / `#92400E`)
-  - `B21:F21`: `Category` | `Budget (Rp)` | `Actual (Rp)` | `Remaining (Rp)` | `Used %`
-  - `B22:B29`: `=Config!E3` .. `=Config!E10` (with pastel badges)
-  - `C22` (Budget): `=IF($C$3="All Year",Config!F3*MAX(1,COUNTIF($D$44:$D$55,">0")),Config!F3)`
-  - `D22` (Actual): `=I10` *(synced with Expense by Category)*
-  - `E22` (Remaining): `=C22-D22` *(red highlight when `< 0`)*
-  - `F22` (Used %): `=IF(C22=0,0,D22/C22)` *(Green `< 80%`, Amber `80%–100%`, Red `> 100%`)*
-  - `Row 30` (`Total Budget`): `=SUM(C22:C29)`, `=SUM(D22:D29)`, `=C30-D30`, `=IF(C30=0,0,D30/C30)`.
-- **Donut Chart (`H20`, `683×308px`):** *Expense Breakdown by Category* (`pieChart`, `pieHole: 0.55`, source `Overview!H9:I17`, `Lexend` font).
-- **Horizontal Line Separator (`Row 31`, `B31:M31`):** Medium slate divider separating Cashflow/Budget from Portfolio Overview.
+### 5.4 Budget vs. Actual & Donut Row (`Rows 24–38`)
+- **Budget vs. Actual (`B24:F38`, 12 Dynamic Slots):** Placed directly after `Account Balances (Live)` & `Expense by Category`.
+  - `B24:F24`: Banner — **BUDGET VS. ACTUAL** (soft amber `#FEF3C7` / `#92400E`)
+  - `B25:F25`: `Category` | `Budget (Rp)` | `Actual (Rp)` | `Remaining (Rp)` | `Used %`
+  - `B26:B37`: `=IF(Config!E3="","",Config!E3)` .. `=IF(Config!E14="","",Config!E14)` (dynamic slot-based pastel badges)
+  - `C26` (Budget): `=IF($B26="","",IF($C$3="All Year",Config!F3*MAX(1,COUNTIF($D$52:$D$63,">0")),Config!F3))`
+  - `D26` (Actual): `=IF($B26="","",I10)` *(synced with Expense by Category)*
+  - `E26` (Remaining): `=IF($B26="","",C26-D26)` *(red highlight when `< 0`)*
+  - `F26` (Used %): `=IF($B26="","",IF(C26=0,0,D26/C26))` *(Green `< 80%`, Amber `80%–100%`, Red `> 100%`)*
+  - `Row 38` (`Total Budget`): `=SUM(C26:C37)`, `=SUM(D26:D37)`, `=C38-D38`, `=IF(C38=0,0,D38/C38)`.
+- **Donut Chart (`H24`, `683×420px`):** *Expense Breakdown by Category* (`pieChart`, `pieHole: 0.55`, source `Overview!H9:I21`, `Lexend` font).
+- **Horizontal Line Separator (`Row 39`, `B39:M39`):** Medium slate divider separating Cashflow/Budget from Portfolio Overview.
 
-### 5.5 Portfolio Overview Row (`Rows 33–39`)
-- **Portfolio Assets (`B33:F39`):**
-  - `B33:F33`: Banner — **PORTFOLIO ASSETS** (soft indigo `#EEF2FF` / `#3730A3`)
-  - `B34:F34`: `Asset` | `Cost Basis` | `Value (Rp)` | `Gain / Loss` | `Return %`
-  - `Rows 35–38`: `Pasar Uang`, `Obligasi`, `Saham`, `Emas` linked from `Portfolio` (effective value falls back to `Cost Basis` when `Current Value` is blank; Gain/Loss & Return % green/red conditional).
-  - `Row 39`: `Total Portfolio`.
-- **Net Worth Breakdown (`H33:J38`):**
-  - `H33:J33`: Banner — **NET WORTH BREAKDOWN** (dark slate `#0F172A` / `#FFFFFF`)
-  - `Rows 35–38`: `Liquid Balances`, `Portfolio Value`, `Total Debt`, and bold **Total Net Worth** (`=Portfolio!J6`).
-- **Portfolio Performance (`L33:M38`):**
-  - `L33:M33`: Banner — **PORTFOLIO PERFORMANCE** (soft indigo `#EEF2FF` / `#3730A3`)
-  - `Rows 35–38`: `Unrealized P&L`, `Return %` (green/red conditional), `Total Cost Basis`, `Net Contributed`.
-- **Horizontal Line Separator (`Row 40`, `B40:M40`):** Medium slate divider separating Portfolio Overview from 2026 Annual Cashflow & Trend.
+### 5.5 Portfolio Overview Row (`Rows 41–47`)
+- **Portfolio Assets (`B41:F47`):** `Asset` | `Cost Basis` | `Value (Rp)` | `Gain / Loss` | `Return %` + `Total Portfolio`.
+- **Net Worth Breakdown (`H41:J46`):** `Liquid Balances` (`=F16`), `Portfolio Value` (`=Portfolio!F14`), `Total Debt` (`=-Portfolio!M16`), and bold **Total Net Worth** (`=Portfolio!J6`).
+- **Portfolio Performance (`L41:M46`):** `Unrealized P&L`, `Return %` (green/red conditional), `Total Cost Basis`, `Net Contributed`.
+- **Horizontal Line Separator (`Row 48`, `B48:M48`):** Medium slate divider separating Portfolio Overview from 2026 Annual Cashflow & Trend.
 
-### 5.6 2026 Annual Cashflow & Column Chart (`Rows 42–56`)
-- **2026 Monthly Cashflow Summary (`B42:F56`):** `Jan`–`Dec` (`B44:B55`) with `Income`, `Expense`, `Net Cashflow` (conditional green/red), `Savings %`, and `Total 2026` (`Row 56`).
-- **Column Chart (`H42`, `683×420px`):** *2026 Monthly Income vs. Expense* (`COLUMN`, emerald `#10B981` vs rose `#F43F5E`, source `Overview!B43:D55`, `Lexend` font).
+### 5.6 2026 Annual Cashflow & Column Chart (`Rows 50–64`)
+- **2026 Monthly Cashflow Summary (`B50:F64`):** `Jan`–`Dec` (`B52:B63`) with `Income`, `Expense`, `Net Cashflow` (conditional green/red), `Savings %`, and `Total 2026` (`Row 64`).
+- **Column Chart (`H50`, `683×420px`):** *2026 Monthly Income vs. Expense* (`COLUMN`, emerald `#10B981` vs rose `#F43F5E`, source `Overview!B51:D63`, `Lexend` font).

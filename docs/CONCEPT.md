@@ -36,12 +36,12 @@ Inspired by modern Notion/dashboard aesthetics and the user's `Money Tracker - S
 - **Canvas & Elevation:** Gridlines hidden on all four tabs over a soft cool-gray canvas (`#F8FAFC`), with pure-white (`#FFFFFF`) elevated cards framed by soft tinted borders and generous `28–32px` gutters.
 - **Editable Snapshot Inputs:** Manual market value and debt snapshot cells on `Portfolio` use a subtle sky tint (`#F0F9FF`) to visually distinguish editable inputs from formula-driven cells.
 - **Uniform Row Rhythm:** All table data rows are a uniform `28px` height so text and currency values never clip.
-- **Pastel Color-Coded Dropdown Badges:** Every Account, Expense Category, Income Category, Portfolio Asset, and Portfolio Transaction Type automatically highlights in a distinct pastel badge (via `TEXT_EQ` conditional formatting) and is mirrored in `Config`:
+- **Pastel Color-Coded Dropdown Badges:** Every Account, Expense Category (via **dynamic slot-based matching** `MATCH` + `INDIRECT` across 12 pre-allocated slots so renames and new categories automatically inherit badges), Income Category, Portfolio Asset, and Portfolio Transaction Type automatically highlights in a distinct pastel badge and is mirrored in `Config`:
   - **Accounts:** `BCA` (Blue) · `Mandiri` (Gold) · `Jago` (Orange) · `GoPay` (Teal) · `ShopeePay` (Coral) · `Cash` (Lavender)
-  - **Expense Categories:** `Food/Snack` (Yellow) · `Entertainment` (Pink) · `Transportation` (Sky) · `Shopping` (Purple) · `Health` (Emerald) · `Pet` (Peach) · `Utility` (Indigo) · `Misc` (Slate)
+  - **Expense Categories (12 Dynamic Slots — 10 active + 2 spare):** `Food` (Yellow) · `Snack` (Amber) · `Entertainment` (Pink) · `Transportation` (Sky) · `Shopping` (Purple) · `Health` (Emerald) · `Pet` (Peach) · `Utility` (Indigo) · `Tax` (Rose) · `Misc` (Slate) · *Spare 11* (Teal) · *Spare 12* (Lime)
   - **Income Categories:** `Salary` (Emerald) · `Side hustle` (Teal) · `Bonus` (Amber) · `Misc` (Slate)
   - **Portfolio Assets:** `Pasar Uang` (Sky) · `Obligasi` (Indigo) · `Saham` (Emerald) · `Emas` (Gold)
-  - **Portfolio Tx Types:** `Buy / Deposit` (Emerald) · `Sell / Withdraw` (Rose)
+  - **Portfolio Tx Types:** `Buy / Deposit` (Emerald) · `Sell / Withdraw` (Rose) · `Debt Payment` (Sky) · `Add Debt` (Amber)
 
 ---
 
