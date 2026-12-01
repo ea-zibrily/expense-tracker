@@ -1,15 +1,23 @@
-# Concept & Architecture: Expense Tracker - 2026 (v1.1)
+# Concept & Architecture: Expense Tracker - 2026 (v2.0)
 
-## 1. Core Architecture: `Overview` + `Tracker` + `Portfolio` + `Config`
+## 1. Core Architecture: Telegram Bot + Google Sheets (`Overview` + `Tracker` + `Portfolio` + `Config`)
 
-**Expense Tracker - 2026** separates **daily cashflow entry**, **investment & debt tracking**, and **visual reporting** across four cohesive sheets—all unified under a clean **Lexend Bento-card** design language:
+**Expense Tracker - 2026** combines a **Google Sheets-first** ledger and executive dashboard (v1.0–v1.1) with a **Telegram Bot** quick-entry & summary companion (v2.0) powered by **Netlify Functions**, **Netlify Blobs**, and **Gemini 3.8 Flash**:
 
 ```mermaid
 flowchart LR
-    Config["Config Tab\n• Accounts & Initial Balances\n• Expense Categories & Monthly Budgets\n• Income Categories\n• Portfolio Assets & Initial Values\n• Color Legend"]
+    Telegram["Telegram Bot (v2.0)\n• Natural Language (Gemini 3.8 Flash)\n• Quick Slash Commands\n• Preview → Confirm / Edit / Undo\n• /balance /budget /networth /summary"]
+    Backend["Netlify Functions + Blobs\n• Webhook & User Allowlist\n• Draft & Undo State (Strong)\n• Formula-Safe Sheets Writer"]
+    Config["Config Tab\n• Accounts & Initial Balances\n• Expense Categories (12 Slots) & Budgets\n• Income Categories\n• Portfolio Assets & Initial Values\n• Color Legend"]
     Tracker["Tracker Tab\n• Expense Tracker\n• Income Tracker\n• Account Transfers\n(Auto-Month + Color Badges)"]
-    Portfolio["Portfolio Tab\n• 5 Net Worth KPI Cards\n• Investment Summary (Auto Cost Basis + Manual Market Value)\n• Liabilities / Debt Snapshot\n• Portfolio Transactions (Buy/Deposit & Sell/Withdraw)\n• Asset Allocation Donut Chart"]
+    Portfolio["Portfolio Tab\n• 5 Net Worth KPI Cards\n• Investment Summary (Auto Cost Basis + Manual Market Value)\n• Liabilities / Debt Paydown\n• Portfolio Transactions (Buy/Sell/Debt)\n• Asset Allocation Donut Chart"]
     Overview["Overview Tab\n• Month Filter (All Year / Jan–Dec)\n• 5 Bento KPI Cards (with Net Worth Hero)\n• Account Balances, Categories & Quick Insights\n• Budget vs. Actual + Expense Donut Chart\n• Portfolio Overview (Assets, Net Worth & Performance)\n• 12-Month Cashflow Summary + Column Chart"]
+
+    Telegram <-->|"Webhook & Inline Buttons"| Backend
+    Backend <-->|"Dynamic Lists (Cached)"| Config
+    Backend -->|"Formula-Safe Insert & Undo"| Tracker
+    Backend -->|"Formula-Safe Insert & Undo"| Portfolio
+    Backend <-->|"Live Summary Reads"| Overview
 
     Config -->|"Dropdowns & Budgets"| Tracker
     Config -->|"Initial Values &\nAsset Lists"| Portfolio
@@ -63,8 +71,14 @@ Inspired by modern Notion/dashboard aesthetics and the user's `Money Tracker - S
 ## 4. Product Version Roadmap
 
 - **v1.0 (Shipped — Core Tracker & Dashboard):** `Overview`, `Tracker`, and `Config` sheets with separate Expense/Income/Transfer tables, Month filter, Live Account Balances, Donut & Column charts, and Lexend Bento-card styling with pastel badges.
-- **v1.1 (Current — Budget Limits, Portfolio & Net Worth):**
-  - **Monthly Budget Limits:** Configurable monthly budget caps per Expense Category in `Config`, `Budget vs. Actual` card on `Overview` scaling by active months on `All Year`, with `< 80%` Green / `80%–100%` Amber / `> 100%` Red alerts.
-  - **Dedicated `Portfolio` Tab & Net Worth:** Hybrid investment tracking (`Pasar Uang`, `Obligasi`, `Saham`, `Emas`) with dedicated `Portfolio Transactions` auto-linked to liquid accounts, manual market value snapshots for Unrealized P&L, simple Debt snapshot table, Asset Allocation Donut chart, and live **Net Worth** (`Liquid Balances + Portfolio Value − Total Debt`) surfaced on both `Portfolio` and `Overview`.
-- **v2.0 (Future — Chat Bot Integration):**
-  - **Telegram or WhatsApp Bot:** Send a quick chat message to automatically append Expense, Income, Transfer, or Portfolio rows directly into the spreadsheet (via Google Sheets API / Apps Script), plus optional balance, budget, and net worth summary queries.
+- **v1.1 (Shipped — Budget Limits, Portfolio & Net Worth):**
+  - **Monthly Budget Limits:** Configurable monthly budget caps per Expense Category (12 dynamic slots) in `Config`, `Budget vs. Actual` card on `Overview` scaling by active months on `All Year`, with `< 80%` Green / `80%–100%` Amber / `> 100%` Red alerts.
+  - **Dedicated `Portfolio` Tab & Net Worth:** Hybrid investment tracking (`Pasar Uang`, `Obligasi`, `Saham`, `Emas`) with dedicated `Portfolio Transactions` auto-linked to liquid accounts, manual market value snapshots for Unrealized P&L, Debt Paydown tracking, Asset Allocation Donut chart, and live **Net Worth** (`Liquid Balances + Portfolio Value − Total Debt`) surfaced on both `Portfolio` and `Overview`.
+- **v2.0 (In Progress — Telegram Bot Quick-Entry & Summaries):**
+  - **Telegram Bot (Netlify Functions + Netlify Blobs + Gemini 3.8 Flash):** Log Expense, Income, Transfer, and Portfolio/Debt transactions via natural chat (ID/EN) or quick slash commands (`/exp`, `/inc`, `/tf`, `/inv`).
+  - **Preview → Confirm / Edit / Cancel → Undo:** Interactive inline buttons backed by Netlify Blobs and formula-safe Google Sheets writes (skipping `ARRAYFORMULA` `Month` columns).
+  - **Instant Financial Summaries:** `/balance`, `/budget`, `/networth`, and `/summary` read directly from live `Overview` and `Portfolio` tabs.
+  - See [BOT_ARCHITECTURE.md](file:///c:/Users/INV-IT-LAP-039/Documents/Personal/Code/expense-tracker/docs/BOT_ARCHITECTURE.md) for the full technical design.
+- **v2.1+ (Future Enhancements):**
+  - Receipt & e-wallet screenshot OCR parsing via Gemini multimodal input.
+  - Chat-based Portfolio Market Value snapshot updates and scheduled weekly/monthly budget digests.

@@ -3,13 +3,13 @@
 | Field | Details |
 | :--- | :--- |
 | **Product Name** | `Expense Tracker - 2026` |
-| **Version** | v1.1 (Live) |
-| **Platform** | Google Sheets (Sheets-First System) |
+| **Version** | v2.0 (Kick-Off / In Progress) — Sheets v1.1 Live |
+| **Platform** | Google Sheets (Sheets-First System) + Telegram Bot (Netlify Functions + Blobs + Gemini 3.8 Flash) |
 | **Drive Folder** | [Expense Tracker](https://drive.google.com/drive/folders/1vVY2FShHwnIcbKA54JsgfpOrVAT2dk_3) |
 | **Live Spreadsheet** | [Expense Tracker - 2026](https://docs.google.com/spreadsheets/d/1b1et1ba53_KPVURtHdsfn3ElnR93g9XHNbPduxaha9s/edit) |
 | **Reference Sheet** | [Money Tracker - Sheet (Example)](https://docs.google.com/spreadsheets/d/1d8AxfqlvHmnUvqI2WiF2wZLwvCKC1z-bsX8vY4sKTik/edit) |
 | **Currency & Locale** | Indonesian Rupiah (`IDR` / `Rp`) — `Asia/Jakarta` (WIB) |
-| **Last Updated** | 2026-11-30 |
+| **Last Updated** | 2026-12-01 |
 
 ---
 
@@ -66,8 +66,9 @@ v1.0 established a clean, error-free daily cashflow tracker (`Overview`, `Tracke
 | Version | Theme | Features |
 | :--- | :--- | :--- |
 | **v1.0** *(Shipped)* | **Core Tracker & Overview** | `Overview`, `Tracker`, `Config` tabs; separate Expense/Income/Transfer tables; Month filter; Live Account Balances; Donut & Column charts; Lexend Bento theme & pastel color badges. |
-| **v1.1** *(Current)* | **Budget Limits, Portfolio & Net Worth** | • Monthly Budget Limits per Expense Category in `Config` + `Budget vs. Actual` with active-month scaling & Green/Amber/Red alerts on `Overview`.<br>• Dedicated `Portfolio` tab with hybrid Investment tracking (`Pasar Uang`, `Obligasi`, `Saham`, `Emas`), `Portfolio Transactions` linked to liquid accounts, simple Debt snapshot, Asset Allocation chart, and live **Net Worth** on `Portfolio` & `Overview`. |
-| **v2.0** *(Future)* | **Chat Bot Quick-Entry** | • **Telegram or WhatsApp Bot:** Direct chat-based logging (natural text or quick command) appending rows to `Tracker` / `Portfolio` via Google Sheets API / Apps Script.<br>• Optional bot commands for instant balances, budget status, and net worth summaries. |
+| **v1.1** *(Shipped)* | **Budget Limits, Portfolio & Net Worth** | • Monthly Budget Limits per Expense Category (12 dynamic slots) in `Config` + `Budget vs. Actual` with active-month scaling & Green/Amber/Red alerts on `Overview`.<br>• Dedicated `Portfolio` tab with hybrid Investment tracking (`Pasar Uang`, `Obligasi`, `Saham`, `Emas`), `Portfolio Transactions` linked to liquid accounts, Debt Paydown tracking, Asset Allocation chart, and live **Net Worth** on `Portfolio` & `Overview`. |
+| **v2.0** *(In Progress)* | **Telegram Bot Quick-Entry & Summaries** | • **Telegram Bot on Netlify Functions + Blobs:** Hybrid natural-language input (Gemini 3.8 Flash structured output) + quick slash commands (`/exp`, `/inc`, `/tf`, `/inv`) writing safely to `Tracker` and `Portfolio`.<br>• **Preview → Confirm / Edit / Cancel → Undo:** Interactive inline buttons before and after saving.<br>• **Instant Summaries:** `/balance`, `/budget`, `/networth`, `/summary`, and `/sync`. |
+| **v2.1+** *(Future)* | **Multimodal & Automation** | • Receipt / e-wallet screenshot OCR parsing, Portfolio Market Value snapshot updates via chat, and scheduled budget digests. |
 
 ---
 
@@ -105,12 +106,48 @@ v1.0 established a clean, error-free daily cashflow tracker (`Overview`, `Tracke
 
 ---
 
-## 5. Acceptance Criteria (Verified — v1.1)
+## 5. v2.0 Functional Requirements (Telegram Bot)
 
+Full technical specification is documented in [BOT_ARCHITECTURE.md](file:///c:/Users/INV-IT-LAP-039/Documents/Personal/Code/expense-tracker/docs/BOT_ARCHITECTURE.md).
+
+### FR-5: Security & Access Control
+- Validate `X-Telegram-Bot-Api-Secret-Token` on every webhook request.
+- Restrict all bot actions to `ALLOWED_TELEGRAM_USER_IDS`.
+- Keep all Gemini API parsing calls stateless (`store: false`).
+
+### FR-6: Hybrid Transaction Logging (Natural Language + Slash Commands)
+- **Natural Language (Gemini 3.8 Flash):** Parse Indonesian, English, or mixed shorthand messages (e.g., `"kopi kenangan 35rb gopay"`, `"gajian 15jt bca"`, `"tf 500rb bca ke gopay"`, `"beli saham 1jt dari bca"`, `"bayar cc 2jt pakai mandiri"`) into strict structured JSON validated against live `Config` lists. Ask a brief clarification if amount/account is missing.
+- **Quick Slash Commands:** Support deterministic zero-LLM-latency logging via `/exp`, `/inc`, `/tf`, and `/inv` with IDR shorthand (`rb`/`k`/`jt`).
+- **Dynamic `Config` Sync:** Read valid Accounts, Expense Categories (12 dynamic slots), Income Categories, Portfolio Assets, Active Debts (`Config!L3:L12`), and Tx Types dynamically from `Config` with a 10-minute Blobs cache and `/sync` manual refresh.
+
+### FR-7: Preview → Confirm / Edit / Cancel → Undo UX
+- Every parsed transaction displays a formatted **Preview Card** with inline buttons: `✅ Confirm`, `✏️ Edit`, and `❌ Cancel` (drafts stored in strong-consistency Netlify Blobs with 15-minute expiration).
+- `✏️ Edit` allows 1-tap changes for categorical fields (`Category`, `Account`, `Target`, `Tx Type`) via dynamic inline buttons, or quick text reply for `Amount`, `Date`, `Allocation`, and `Notes`.
+- `✅ Confirm` writes to Google Sheets using formula-safe disjoint ranges (skipping `ARRAYFORMULA` `Month` columns) and displays a confirmation message with the saved row number and an `[↩️ Undo]` button (valid 24h, clears exact written ranges via `batchClear`).
+
+### FR-8: Instant Dashboard Summaries
+- `/balance` — Live Account Balances (`Overview!B10:F16`) + Total Liquid Balance.
+- `/budget` — Budget vs. Actual (`Overview!B26:F38`) for the active filter month with 🟢 (`< 80%`), 🟡 (`80%–100%`), 🔴 (`> 100%`) indicators.
+- `/networth` — Net Worth KPIs, Investment Portfolio P&L, and active Liabilities (`Portfolio` tab).
+- `/summary` — Executive snapshot (Income, Expense, Net Cashflow, Savings Rate, Net Worth, Top Expense, Avg Monthly).
+
+---
+
+## 6. Acceptance Criteria
+
+### v1.1 (Verified — Live)
 - [x] `Config` includes `Monthly Budget (Rp)` per Expense Category, `Portfolio Assets & Initial Values`, and `Portfolio Tx Types` with matching pastel badges; all `Tracker` and `Overview` references are updated with zero errors.
-- [x] `Portfolio` tab exists with the unified Lexend Bento-card theme, hidden gridlines, 5 KPI cards, Investment Portfolio Summary, Liabilities / Debt Snapshot, Portfolio Transactions log, and Asset Allocation Donut chart.
+- [x] `Portfolio` tab exists with the unified Lexend Bento-card theme, hidden gridlines, 5 KPI cards, Investment Portfolio Summary, Liabilities / Debt Paydown, Portfolio Transactions log, and Asset Allocation Donut chart.
 - [x] Logging `Buy / Deposit` (`BCA → Saham`) on `Portfolio` reduces `BCA` live balance on `Overview` and increases `Saham` Cost Basis on `Portfolio` without affecting Expense totals.
 - [x] Entering a manual `Current Value (Rp)` on `Portfolio` updates `Gain / Loss (Rp)`, `Return (%)`, `Portfolio Value`, and `Net Worth` immediately; leaving it blank safely falls back to `Cost Basis`.
 - [x] `Overview` displays **Budget vs. Actual** with active-month scaling on `All Year` and Green (`< 80%`), Amber (`80%–100%`), Red (`> 100%`) visual alerts.
-- [x] `Overview` displays live **Net Worth** in the hero KPI card (`L6`) plus the **Portfolio Overview** row (`Portfolio Assets` `B33:F39`, `Net Worth Breakdown` `H33:J38`, `Portfolio Performance` `L33:M38`), with crisp section separators, zero chart overlap, and zero formula errors (`#REF!`, `#NAME?`, `#VALUE!`, `#ERROR!`).
+- [x] `Overview` displays live **Net Worth** in the hero KPI card (`L6`) plus the **Portfolio Overview** row, with crisp section separators, zero chart overlap, and zero formula errors (`#REF!`, `#NAME?`, `#VALUE!`, `#ERROR!`).
 - [x] All existing v1.0 data in `Expense Tracker - 2026` is preserved intact.
+
+### v2.0 (Target — Telegram Bot)
+- [ ] Unauthorized Telegram users and requests without a valid webhook secret are rejected cleanly.
+- [ ] Natural-language messages (ID/EN) and slash commands (`/exp`, `/inc`, `/tf`, `/inv`) generate accurate Preview Cards validated against live `Config` lists.
+- [ ] `✅ Confirm` inserts into the next empty row of the exact target table without touching or breaking any `Month` `ARRAYFORMULA` column.
+- [ ] `✏️ Edit` updates any field in the preview draft and re-renders cleanly; `❌ Cancel` discards the draft without touching Sheets.
+- [ ] `↩️ Undo` clears the exact written row ranges via `batchClear` while preserving `ARRAYFORMULA` integrity.
+- [ ] `/balance`, `/budget`, `/networth`, `/summary`, and `/sync` return accurate, cleanly formatted IDR reports matching `Overview` and `Portfolio`.
