@@ -191,8 +191,13 @@ export async function parseNaturalLanguageMessage(
   text: string,
   config: SheetConfig
 ): Promise<ParseResult> {
-  const apiKey = requireEnv("GEMINI_API_KEY");
-  const ai = new GoogleGenAI({ apiKey });
+  const apiKey = requireEnv("GEMINI_API_KEY").replace(/^["']|["']$/g, "");
+  // Explicitly target Google's official Gemini API endpoint so Netlify AI Gateway's
+  // auto-injected GOOGLE_GEMINI_BASE_URL never collides with a user-supplied GEMINI_API_KEY.
+  const ai = new GoogleGenAI({
+    apiKey,
+    httpOptions: { baseUrl: "https://generativelanguage.googleapis.com" },
+  });
 
   const interaction = await ai.interactions.create({
     model: MODEL_ID,
