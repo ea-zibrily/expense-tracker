@@ -221,3 +221,11 @@ __marimo__/
 
 # Streamlit
 .streamlit/secrets.toml
+
+# Node / TypeScript / Netlify
+node_modules/
+.netlify/
+.env.*
+!.env.example
+*.tsbuildinfo
+dist/
