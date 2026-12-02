@@ -11,6 +11,25 @@ import {
 
 const PRIMARY_MODEL_ID = "gemini-3.8-flash";
 const FALLBACK_MODEL_ID = "gemini-3.5-flash-lite";
+const AI_CALL_TIMEOUT_MS = 8_000;
+
+function withTimeout<T>(promise: Promise<T>, ms: number, label: string): Promise<T> {
+  return new Promise<T>((resolve, reject) => {
+    const timer = setTimeout(() => {
+      reject(new Error(`${label} timed out after ${ms}ms`));
+    }, ms);
+    promise.then(
+      (val) => {
+        clearTimeout(timer);
+        resolve(val);
+      },
+      (err) => {
+        clearTimeout(timer);
+        reject(err);
+      }
+    );
+  });
+}
 
 function buildSystemInstruction(config: SheetConfig): string {
   const today = todayWIB();
@@ -213,22 +232,39 @@ export async function parseNaturalLanguageMessage(
 
   let interaction;
   try {
-    interaction = await ai.interactions.create({
-      model: PRIMARY_MODEL_ID,
-      ...requestParams,
-    });
+    interaction = await withTimeout(
+      ai.interactions.create(
+        {
+          model: PRIMARY_MODEL_ID,
+          ...requestParams,
+        },
+        { timeout_ms: AI_CALL_TIMEOUT_MS }
+      ),
+      AI_CALL_TIMEOUT_MS + 1_000,
+      PRIMARY_MODEL_ID
+    );
   } catch (err) {
     const status = (err as { statusCode?: number; status?: number })?.statusCode ??
       (err as { status?: number })?.status;
     const msg = err instanceof Error ? err.message : String(err);
-    const isTransient = status === 503 || status === 429 || /\b(503|429)\b/.test(msg);
+    const isTransient =
+      status === 503 ||
+      status === 429 ||
+      /\b(503|429)\b|timed out|timeout|abort/i.test(msg);
     if (!isTransient) throw err;
 
-    // Automatic fallback to high-throughput flash-lite on transient 503/429 overload
-    interaction = await ai.interactions.create({
-      model: FALLBACK_MODEL_ID,
-      ...requestParams,
-    });
+    // Automatic fallback to high-throughput flash-lite on transient 503/429/timeout
+    interaction = await withTimeout(
+      ai.interactions.create(
+        {
+          model: FALLBACK_MODEL_ID,
+          ...requestParams,
+        },
+        { timeout_ms: AI_CALL_TIMEOUT_MS }
+      ),
+      AI_CALL_TIMEOUT_MS + 1_000,
+      FALLBACK_MODEL_ID
+    );
   }
 
   const outputText = interaction.output_text?.trim();

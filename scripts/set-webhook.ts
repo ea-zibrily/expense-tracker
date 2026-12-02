@@ -71,6 +71,7 @@ if (action === "set") {
     url: webhookUrl,
     secret_token: secret,
     allowed_updates: ["message", "callback_query"],
+    drop_pending_updates: true,
   });
   console.log("setWebhook:", JSON.stringify(hookRes, null, 2));
 
