@@ -9,7 +9,8 @@ import {
   type RawAIParseOutput,
 } from "./schema.js";
 
-const MODEL_ID = "gemini-3.8-flash";
+const PRIMARY_MODEL_ID = "gemini-3.8-flash";
+const FALLBACK_MODEL_ID = "gemini-3.5-flash-lite";
 
 function buildSystemInstruction(config: SheetConfig): string {
   const today = todayWIB();
@@ -199,17 +200,36 @@ export async function parseNaturalLanguageMessage(
     httpOptions: { baseUrl: "https://generativelanguage.googleapis.com" },
   });
 
-  const interaction = await ai.interactions.create({
-    model: MODEL_ID,
+  const requestParams = {
     system_instruction: buildSystemInstruction(config),
     input: text,
     store: false,
     response_format: {
-      type: "text",
-      mime_type: "application/json",
+      type: "text" as const,
+      mime_type: "application/json" as const,
       schema: buildParseResponseSchema(config),
     },
-  });
+  };
+
+  let interaction;
+  try {
+    interaction = await ai.interactions.create({
+      model: PRIMARY_MODEL_ID,
+      ...requestParams,
+    });
+  } catch (err) {
+    const status = (err as { statusCode?: number; status?: number })?.statusCode ??
+      (err as { status?: number })?.status;
+    const msg = err instanceof Error ? err.message : String(err);
+    const isTransient = status === 503 || status === 429 || /\b(503|429)\b/.test(msg);
+    if (!isTransient) throw err;
+
+    // Automatic fallback to high-throughput flash-lite on transient 503/429 overload
+    interaction = await ai.interactions.create({
+      model: FALLBACK_MODEL_ID,
+      ...requestParams,
+    });
+  }
 
   const outputText = interaction.output_text?.trim();
   if (!outputText) {
